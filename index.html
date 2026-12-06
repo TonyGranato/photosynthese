@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Das Pflanzen-Kraftwerk – Photosynthese entdecken</title>
+<style>
+  :root{
+    --leaf:#2f9e44; --leaf-dark:#1f6f30; --leaf-light:#d3f9d8;
+    --sun:#ffb703; --sky:#e7f5ff; --water:#228be6; --co2:#868e96;
+    --o2:#15aabf; --sugar:#e8590c; --ink:#1d2b22; --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+       color:var(--ink);background:linear-gradient(#e7f5ff 0,#f4fce3 600px,#f8f9fa 100%);line-height:1.55}
+  header{padding:48px 20px 28px;text-align:center}
+  header h1{font-size:clamp(28px,5vw,46px);margin:0 0 8px;color:var(--leaf-dark)}
+  header p{font-size:19px;max-width:720px;margin:0 auto}
+  .badge{display:inline-block;background:var(--leaf);color:#fff;border-radius:999px;padding:4px 14px;font-size:14px;font-weight:600;margin-bottom:14px}
+  nav{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);
+      border-bottom:1px solid #dee2e6;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:8px}
+  nav a{text-decoration:none;color:var(--leaf-dark);font-weight:600;padding:6px 12px;border-radius:999px;font-size:15px}
+  nav a:hover{background:var(--leaf-light)}
+  main{max-width:1060px;margin:0 auto;padding:0 16px 60px}
+  section{background:var(--card);border-radius:20px;box-shadow:0 4px 18px rgba(0,0,0,.06);
+          padding:28px clamp(18px,3vw,36px);margin:28px 0}
+  h2{margin-top:0;color:var(--leaf-dark);font-size:clamp(22px,3.4vw,30px)}
+  h2 .num{display:inline-flex;width:38px;height:38px;border-radius:50%;background:var(--leaf);color:#fff;
+          align-items:center;justify-content:center;margin-right:10px;font-size:20px;vertical-align:middle}
+  .lead{font-size:18px}
+  .tip{background:#fff9db;border-left:5px solid var(--sun);padding:12px 16px;border-radius:10px;margin:16px 0}
+  .tip b{color:#e67700}
+
+  /* Formel */
+  .formula{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:22px 0}
+  .chip{border-radius:16px;padding:14px 16px;text-align:center;min-width:110px;cursor:pointer;
+        border:3px solid transparent;transition:transform .15s,border-color .15s;user-select:none}
+  .chip:hover{transform:translateY(-3px)}
+  .chip.active{border-color:var(--ink)}
+  .chip .ico{font-size:34px;display:block}
+  .chip .lbl{font-weight:700}
+  .chip .sub{font-size:13px;opacity:.75}
+  .op{font-size:30px;font-weight:700;color:#868e96}
+  .arrow{font-size:16px;font-weight:700;color:var(--leaf-dark);text-align:center}
+  .arrow span{display:block;font-size:34px;line-height:1}
+  .c-water{background:#d0ebff}.c-co2{background:#e9ecef}.c-light{background:#fff3bf}
+  .c-sugar{background:#ffe8cc}.c-o2{background:#c5f6fa}
+  #chipInfo{min-height:60px;background:#f8f9fa;border-radius:12px;padding:14px 18px;font-size:17px}
+  .io{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  .io div{border-radius:14px;padding:14px 16px}
+  @media(max-width:640px){.io{grid-template-columns:1fr}}
+
+  /* Simulation */
+  .simwrap{display:grid;grid-template-columns:1.5fr 1fr;gap:22px;align-items:start}
+  @media(max-width:820px){.simwrap{grid-template-columns:1fr}}
+  canvas{width:100%;height:auto;border-radius:16px;display:block;background:#cfe8ff}
+  .controls label{display:block;font-weight:700;margin:14px 0 4px}
+  .controls .row{display:flex;align-items:center;gap:10px}
+  .controls input[type=range]{flex:1;accent-color:var(--leaf);height:28px}
+  .controls .val{min-width:48px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  .meter{height:22px;border-radius:999px;background:#e9ecef;overflow:hidden;margin-top:6px}
+  .meter>div{height:100%;width:0;background:linear-gradient(90deg,#69db7c,#2f9e44);transition:width .3s}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .stat{background:#f8f9fa;border-radius:12px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:24px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  button{font:inherit;font-weight:700;border:none;border-radius:12px;padding:10px 14px;cursor:pointer;
+         background:var(--leaf);color:#fff;transition:filter .15s}
+  button:hover{filter:brightness(1.1)}
+  button.ghost{background:#e9ecef;color:var(--ink)}
+  #bottleneck{margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff4e6;font-size:16px}
+
+  /* Blatt-Lupe */
+  .zoomgrid{display:grid;grid-template-columns:1.2fr 1fr;gap:22px;align-items:center}
+  @media(max-width:820px){.zoomgrid{grid-template-columns:1fr}}
+  .hot{cursor:pointer;transition:opacity .2s}
+  .hot:hover{opacity:.8}
+  .hot.pulse{animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{stroke-width:3}50%{stroke-width:7}}
+  #partInfo{background:var(--leaf-light);border-radius:16px;padding:18px 20px;min-height:200px}
+  #partInfo h3{margin-top:0}
+
+  /* Experiment */
+  .labgrid{display:grid;grid-template-columns:1.3fr 1fr;gap:22px;align-items:start}
+  @media(max-width:820px){.labgrid{grid-template-columns:1fr}}
+  table{border-collapse:collapse;width:100%;margin-top:10px;font-size:15px}
+  th,td{border-bottom:1px solid #dee2e6;padding:6px 8px;text-align:center}
+  th{background:#f1f3f5}
+
+  /* Quiz */
+  .q{margin:18px 0;padding:16px;border-radius:14px;background:#f8f9fa}
+  .q p{font-weight:700;margin:0 0 10px}
+  .opts{display:grid;gap:8px}
+  .opt{background:#fff;border:2px solid #dee2e6;border-radius:12px;padding:10px 14px;cursor:pointer;text-align:left;color:var(--ink);font-weight:500}
+  .opt:hover{border-color:var(--leaf)}
+  .opt.right{background:#d3f9d8;border-color:#2f9e44}
+  .opt.wrong{background:#ffe3e3;border-color:#e03131}
+  .expl{margin-top:8px;font-size:15px;display:none}
+  #score{font-size:20px;font-weight:700;text-align:center;padding:14px;border-radius:14px;background:var(--leaf-light);display:none}
+  footer{text-align:center;color:#868e96;font-size:14px;padding:20px}
+  .confetti{position:fixed;top:-20px;font-size:26px;pointer-events:none;animation:fall linear forwards;z-index:99}
+  @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">🌱 Biologie · Klasse 5/6</div>
+  <h1>Das Pflanzen-Kraftwerk</h1>
+  <p>Wie macht eine Pflanze aus <b>Licht, Wasser und Luft</b> ihr eigenes Essen – und schenkt uns dabei den Sauerstoff zum Atmen? Probiert es selbst aus!</p>
+</header>
+
+<nav>
+  <a href="#formel">1 · Das Rezept</a>
+  <a href="#sim">2 · Simulation</a>
+  <a href="#blatt">3 · Blick ins Blatt</a>
+  <a href="#labor">4 · Experiment</a>
+  <a href="#quiz">5 · Quiz</a>
+</nav>
+
+<main>
+
+<!-- 1 FORMEL -->
+<section id="formel">
+  <h2><span class="num">1</span>Das Rezept der Pflanze</h2>
+  <p class="lead">Menschen und Tiere müssen essen. Pflanzen nicht – sie <b>kochen ihr Essen selbst</b>! Ihre Küche ist das grüne Blatt, und das Rezept heißt <b>Photosynthese</b> (griechisch: „Zusammenbauen mit Licht“).</p>
+  <p>👉 Klickt auf die einzelnen Zutaten:</p>
+
+  <div class="formula">
+    <div class="chip c-water" data-k="water"><span class="ico">💧</span><span class="lbl">Wasser</span><span class="sub">H₂O</span></div>
+    <div class="op">+</div>
+    <div class="chip c-co2" data-k="co2"><span class="ico">💨</span><span class="lbl">Kohlenstoffdioxid</span><span class="sub">CO₂</span></div>
+    <div class="arrow"><span>☀️</span>Licht +<br>Chlorophyll<span>➜</span></div>
+    <div class="chip c-sugar" data-k="sugar"><span class="ico">🍬</span><span class="lbl">Traubenzucker</span><span class="sub">Glucose</span></div>
+    <div class="op">+</div>
+    <div class="chip c-o2" data-k="o2"><span class="ico">🫧</span><span class="lbl">Sauerstoff</span><span class="sub">O₂</span></div>
+  </div>
+  <div id="chipInfo">Wählt eine Zutat aus, um mehr zu erfahren …</div>
+
+  <div class="io">
+    <div style="background:#e7f5ff"><b>Was die Pflanze braucht:</b><br>💧 Wasser (aus dem Boden)<br>💨 Kohlenstoffdioxid (aus der Luft)<br>☀️ Licht (von der Sonne)</div>
+    <div style="background:#fff4e6"><b>Was dabei entsteht:</b><br>🍬 Traubenzucker (Nahrung zum Wachsen)<br>🫧 Sauerstoff (für uns zum Atmen!)</div>
+  </div>
+  <div class="tip"><b>Merksatz:</b> Die Pflanze macht aus <i>Wasser</i> und <i>Kohlenstoffdioxid</i> mit Hilfe von <i>Licht</i> den <i>Traubenzucker</i> und <i>Sauerstoff</i>.</div>
+</section>
+
+<!-- 2 SIMULATION -->
+<section id="sim">
+  <h2><span class="num">2</span>Simulation: Ihr seid der Gärtner!</h2>
+  <p class="lead">Stellt mit den Reglern ein, wie viel <b>Licht</b>, <b>Wasser</b> und <b>CO₂</b> die Pflanze bekommt. Beobachtet, wie schnell sie Zucker herstellt und wächst!</p>
+
+  <div class="simwrap">
+    <canvas id="cv" width="640" height="520"></canvas>
+    <div class="controls">
+      <label>☀️ Licht</label>
+      <div class="row"><input type="range" id="sLight" min="0" max="100" value="70"><span class="val" id="vLight">70 %</span></div>
+      <label>💧 Wasser</label>
+      <div class="row"><input type="range" id="sWater" min="0" max="100" value="60"><span class="val" id="vWater">60 %</span></div>
+      <label>💨 Kohlenstoffdioxid (CO₂)</label>
+      <div class="row"><input type="range" id="sCo2" min="0" max="100" value="50"><span class="val" id="vCo2">50 %</span></div>
+
+      <label>⚙️ Photosynthese-Tempo</label>
+      <div class="meter"><div id="rate"></div></div>
+
+      <div class="stats">
+        <div class="stat">🍬 Zucker<b id="sugar">0</b></div>
+        <div class="stat">🫧 Sauerstoff<b id="oxy">0</b></div>
+      </div>
+      <div id="bottleneck"></div>
+      <div class="btns">
+        <button id="btnNight">🌙 Nacht</button>
+        <button class="ghost" id="btnReset">↺ Neu pflanzen</button>
+      </div>
+    </div>
+  </div>
+  <div class="tip"><b>Forscher-Aufgabe:</b> Stellt das Licht auf 100 %, aber das Wasser auf 10 %. Wächst die Pflanze schnell? Warum nicht? 🤔 <br><i>Tipp:</i> Die Pflanze ist immer nur so schnell wie die Zutat, von der sie <b>am wenigsten</b> hat!</div>
+</section>
+
+<!-- 3 BLATT -->
+<section id="blatt">
+  <h2><span class="num">3</span>Mit der Lupe ins Blatt</h2>
+  <p class="lead">Wenn man ein Blatt durchschneidet und unter das Mikroskop legt, sieht man viele winzige Kammern – die <b>Zellen</b>. Klickt auf die leuchtenden Teile!</p>
+  <div class="zoomgrid">
+    <svg viewBox="0 0 520 380" style="width:100%;background:#f4fce3;border-radius:16px">
+      <!-- Cuticula / obere Haut -->
+      <rect x="20" y="30" width="480" height="14" rx="6" fill="#c0eb75" stroke="#74b816" stroke-width="3" class="hot pulse" data-p="haut"/>
+      <!-- obere Epidermis -->
+      <g class="hot" data-p="haut">
+        <g id="epiTop"></g>
+      </g>
+      <!-- Palisaden -->
+      <g class="hot" data-p="palisade" id="palis"></g>
+      <!-- Schwamm -->
+      <g class="hot" data-p="schwamm" id="schwamm"></g>
+      <!-- Leitbündel -->
+      <g class="hot" data-p="ader">
+        <ellipse cx="260" cy="240" rx="46" ry="34" fill="#ffd8a8" stroke="#e8590c" stroke-width="3" class="pulse"/>
+        <circle cx="245" cy="232" r="9" fill="#a5d8ff" stroke="#1c7ed6" stroke-width="2"/>
+        <circle cx="265" cy="228" r="9" fill="#a5d8ff" stroke="#1c7ed6" stroke-width="2"/>
+        <circle cx="280" cy="245" r="8" fill="#ffc078" stroke="#e8590c" stroke-width="2"/>
+        <circle cx="252" cy="252" r="8" fill="#ffc078" stroke="#e8590c" stroke-width="2"/>
+      </g>
+      <!-- untere Epidermis mit Spaltöffnung -->
+      <g id="epiBot"></g>
+      <g class="hot" data-p="spalt">
+        <ellipse cx="380" cy="330" rx="16" ry="12" fill="#8ce99a" stroke="#2b8a3e" stroke-width="3" class="pulse"/>
+        <ellipse cx="412" cy="330" rx="16" ry="12" fill="#8ce99a" stroke="#2b8a3e" stroke-width="3" class="pulse"/>
+        <text x="396" y="368" font-size="13" text-anchor="middle" fill="#2b8a3e" font-weight="700">Spaltöffnung</text>
+      </g>
+      <!-- Pfeile Gase -->
+      <text x="352" y="312" font-size="18">⬆️</text><text x="330" y="300" font-size="11" fill="#495057" font-weight="700">CO₂ rein</text>
+      <text x="424" y="312" font-size="18">⬇️</text><text x="446" y="300" font-size="11" fill="#495057" font-weight="700">O₂ raus</text>
+      <text x="26" y="22" font-size="13" fill="#495057" font-weight="700">☀️ Oberseite (zur Sonne)</text>
+      <!-- Lupen-Chloroplast -->
+      <g class="hot" data-p="chloro">
+        <circle cx="90" cy="120" r="9" fill="#2b8a3e" stroke="#ffd43b" stroke-width="3" class="pulse"/>
+      </g>
+    </svg>
+    <div id="partInfo">
+      <h3>🔍 Wählt einen Teil aus</h3>
+      <p>Die blinkenden Stellen sind anklickbar. Fangt doch mit den kleinen grünen Kügelchen an – das sind die wichtigsten!</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 LABOR -->
+<section id="labor">
+  <h2><span class="num">4</span>Das Wasserpest-Experiment</h2>
+  <p class="lead">Ein echtes Schulexperiment: Man stellt eine Wasserpflanze (die <b>Wasserpest</b>) in ein Glas Wasser und leuchtet mit einer Lampe darauf. Die Pflanze produziert Sauerstoff – und den sieht man als <b>kleine Bläschen</b> aufsteigen!</p>
+  <div class="labgrid">
+    <canvas id="lab" width="600" height="380"></canvas>
+    <div class="controls">
+      <label>💡 Abstand der Lampe</label>
+      <div class="row"><input type="range" id="sDist" min="10" max="100" value="40"><span class="val" id="vDist">40 cm</span></div>
+      <label>⏱️ Bläschen zählen (10 Sekunden)</label>
+      <div class="btns" style="margin-top:4px">
+        <button id="btnCount">▶ Messung starten</button>
+        <button class="ghost" id="btnClear">Tabelle leeren</button>
+      </div>
+      <div id="countState" style="margin-top:10px;font-weight:600"></div>
+      <table>
+        <thead><tr><th>Abstand</th><th>Bläschen in 10 s</th></tr></thead>
+        <tbody id="tbl"><tr><td colspan="2" style="color:#868e96">Noch keine Messung</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="tip"><b>Was fällt euch auf?</b> Messt bei 20 cm, 50 cm und 90 cm. Je <b>näher</b> die Lampe, desto <b>mehr Licht</b> – und desto mehr Sauerstoffbläschen! Das beweist: Ohne Licht keine Photosynthese.</div>
+</section>
+
+<!-- 5 QUIZ -->
+<section id="quiz">
+  <h2><span class="num">5</span>Quiz: Seid ihr Photosynthese-Profis?</h2>
+  <div id="quizBox"></div>
+  <div id="score"></div>
+  <div class="btns" style="justify-content:center"><button class="ghost" id="btnQuizReset">↺ Quiz neu starten</button></div>
+</section>
+
+</main>
+<footer>Mit 💚 gebaut für Amelie &amp; Leni</footer>
+
+<script>
+/* ---------- 1. Formel-Infos ---------- */
+const chipText={
+  water:"💧 <b>Wasser</b> holt sich die Pflanze mit ihren <b>Wurzeln</b> aus dem Boden. Durch feine Röhrchen im Stängel (wie Strohhalme!) wird es bis hoch in die Blätter transportiert.",
+  co2:"💨 <b>Kohlenstoffdioxid</b> ist ein unsichtbares Gas in der Luft. Wir Menschen atmen es aus! Die Pflanze nimmt es durch winzige Löcher an der Blattunterseite auf – die <b>Spaltöffnungen</b>.",
+  sugar:"🍬 <b>Traubenzucker</b> ist das Essen der Pflanze. Damit hat sie Energie zum Wachsen, für Blüten und Früchte. Übrigen Zucker speichert sie oft als <b>Stärke</b> – zum Beispiel in Kartoffeln!",
+  o2:"🫧 <b>Sauerstoff</b> ist für die Pflanze eigentlich nur ein „Abfallprodukt“. Sie gibt ihn an die Luft ab – und wir atmen ihn ein! Ohne Pflanzen gäbe es auf der Erde keine Luft zum Atmen."
+};
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));
+  c.classList.add('active');
+  document.getElementById('chipInfo').innerHTML=chipText[c.dataset.k];
+});
+
+/* ---------- 2. Simulation ---------- */
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=cv.width,H=cv.height,GROUND=430;
+const S={light:70,water:60,co2:50,night:false,sugar:0,oxy:0,growth:0.15,parts:[],t:0,acc:0};
+const sl=id=>document.getElementById(id);
+function bind(id,key){
+  const s=sl('s'+id),v=sl('v'+id);
+  s.oninput=()=>{S[key]=+s.value;v.textContent=s.value+' %';};
+}
+bind('Light','light');bind('Water','water');bind('Co2','co2');
+sl('btnNight').onclick=()=>{S.night=!S.night;sl('btnNight').textContent=S.night?'☀️ Tag':'🌙 Nacht';};
+sl('btnReset').onclick=()=>{S.sugar=0;S.oxy=0;S.growth=0.15;S.parts=[];};
+
+function effLight(){return S.night?0:S.light;}
+function rate(){ // Minimumgesetz
+  return Math.min(effLight(),S.water,S.co2)/100;
+}
+function spawn(type){
+  const leafs=leafPositions();
+  const L=leafs[Math.floor(Math.random()*leafs.length)]||{x:W/2,y:300};
+  if(type==='sun'){S.parts.push({type,x:L.x+(Math.random()*60-30)-120,y:-10,tx:L.x,ty:L.y,life:1});}
+  if(type==='co2'){const left=Math.random()<.5;S.parts.push({type,x:left?-10:W+10,y:150+Math.random()*200,tx:L.x,ty:L.y,life:1});}
+  if(type==='water'){S.parts.push({type,x:W/2+(Math.random()*40-20),y:GROUND+60,tx:L.x,ty:L.y,stage:0,life:1});}
+  if(type==='o2'){S.parts.push({type,x:L.x,y:L.y,vx:(Math.random()-.5)*1.2,vy:-1-Math.random(),life:1});}
+  if(type==='sugar'){S.parts.push({type,x:L.x,y:L.y,tx:W/2,ty:GROUND-10,life:1});}
+}
+function leafPositions(){
+  const h=60+S.growth*260, base=GROUND, out=[];
+  const n=Math.max(1,Math.round(1+S.growth*6));
+  for(let i=0;i<n;i++){
+    const f=(i+1)/(n+1), y=base-h*f, side=i%2?1:-1;
+    const size=18+S.growth*26*(1-f*0.4);
+    out.push({x:W/2+side*(size*1.3),y:y-size*0.3,side,size,stemY:y});
+  }
+  out.push({x:W/2,y:base-h-10,side:0,size:16+S.growth*16,stemY:base-h});
+  return out;
+}
+function drawPlant(){
+  const h=60+S.growth*260, wilt=S.water<15?(15-S.water)/15:0;
+  // Stängel
+  ctx.strokeStyle='#2b8a3e';ctx.lineWidth=6+S.growth*6;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(W/2,GROUND);
+  ctx.quadraticCurveTo(W/2+wilt*40,GROUND-h/2,W/2+wilt*70,GROUND-h+wilt*40);ctx.stroke();
+  // Blätter
+  const green=S.night?'#2b6b3a':(wilt>0?'#a9c46c':'#40c057');
+  leafPositions().forEach(L=>{
+    ctx.save();ctx.translate(W/2+(L.side?0:wilt*70),L.stemY+(L.side?0:wilt*40));
+    let ang=L.side===0?-Math.PI/2:(L.side>0?-0.5:-Math.PI+0.5);
+    ang+=wilt*0.9*(L.side>=0?1:-1);
+    ctx.rotate(ang);
+    ctx.fillStyle=green;ctx.strokeStyle='#2b8a3e';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(0,0);
+    ctx.quadraticCurveTo(L.size,-L.size*0.7,L.size*2.4,0);
+    ctx.quadraticCurveTo(L.size,L.size*0.7,0,0);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(2,0);ctx.lineTo(L.size*2.2,0);ctx.strokeStyle='rgba(255,255,255,.5)';ctx.stroke();
+    ctx.restore();
+  });
+  // Blüte bei viel Zucker
+  if(S.growth>0.85){
+    const x=W/2+wilt*70,y=GROUND-h+wilt*40-14;
+    for(let i=0;i<6;i++){const a=i*Math.PI/3+S.t*0.01;ctx.fillStyle='#f783ac';
+      ctx.beginPath();ctx.arc(x+Math.cos(a)*12,y+Math.sin(a)*12,9,0,7);ctx.fill();}
+    ctx.fillStyle='#ffd43b';ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.fill();
+  }
+}
+function drawScene(){
+  // Himmel
+  const g=ctx.createLinearGradient(0,0,0,GROUND);
+  if(S.night){g.addColorStop(0,'#0b1d3a');g.addColorStop(1,'#25406b');}
+  else{const k=S.light/100;g.addColorStop(0,`rgb(${120+80*k},${180+50*k},255)`);g.addColorStop(1,'#e7f5ff');}
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,GROUND);
+  // Sonne / Mond
+  if(S.night){
+    ctx.fillStyle='#fff9db';ctx.beginPath();ctx.arc(80,70,28,0,7);ctx.fill();
+    ctx.fillStyle='#0b1d3a';ctx.beginPath();ctx.arc(92,62,24,0,7);ctx.fill();
+    ctx.fillStyle='#fff';for(let i=0;i<25;i++){ctx.fillRect((i*137)%W,(i*71)%300,2,2);}
+  }else{
+    const r=20+S.light*0.2;
+    ctx.fillStyle=`rgba(255,212,59,${0.25+S.light/250})`;ctx.beginPath();ctx.arc(80,70,r+14+Math.sin(S.t*.05)*3,0,7);ctx.fill();
+    ctx.fillStyle='#ffd43b';ctx.beginPath();ctx.arc(80,70,r,0,7);ctx.fill();
+  }
+  // Boden
+  const wet=S.water/100;
+  ctx.fillStyle=`rgb(${140-60*wet},${95-40*wet},${60-25*wet})`;ctx.fillRect(0,GROUND,W,H-GROUND);
+  ctx.fillStyle='#69db7c';ctx.fillRect(0,GROUND-4,W,6);
+  // Wurzeln
+  ctx.strokeStyle='#e9c46a';ctx.lineWidth=3;
+  for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(W/2,GROUND);
+    ctx.quadraticCurveTo(W/2+i*20,GROUND+30,W/2+i*40,GROUND+50+S.growth*30);ctx.stroke();}
+  // Wasser im Boden
+  ctx.fillStyle='rgba(34,139,230,.55)';
+  for(let i=0;i<Math.round(S.water/6);i++){const x=(i*97)%W,y=GROUND+20+(i*37)%60;
+    ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();}
+  // Beschriftungen
+  ctx.font='bold 14px Segoe UI, sans-serif';ctx.fillStyle=S.night?'#fff':'#1d2b22';
+  ctx.fillText(S.night?'Nacht: keine Photosynthese 😴':'',W-260,30);
+}
+const ICONS={sun:'☀️',co2:'CO₂',water:'💧',o2:'O₂',sugar:'🍬'};
+function drawParts(){
+  S.parts.forEach(p=>{
+    if(p.type==='sun'){ctx.strokeStyle='rgba(255,200,0,.8)';ctx.lineWidth=3;ctx.beginPath();
+      ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-(p.tx-p.x)*0.08,p.y-(p.ty-p.y)*0.08);ctx.stroke();
+      ctx.fillStyle='#ffd43b';ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill();}
+    else if(p.type==='co2'){bubble(p.x,p.y,'#adb5bd','CO₂','#343a40');}
+    else if(p.type==='o2'){ctx.globalAlpha=p.life;bubble(p.x,p.y,'#99e9f2','O₂','#0b7285');ctx.globalAlpha=1;}
+    else if(p.type==='water'){ctx.fillStyle='#228be6';ctx.beginPath();ctx.arc(p.x,p.y,5,0,7);ctx.fill();}
+    else if(p.type==='sugar'){ctx.font='16px serif';ctx.fillText('🍬',p.x-8,p.y+6);}
+  });
+}
+function bubble(x,y,fill,txt,col){
+  ctx.fillStyle=fill;ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.fill();
+  ctx.fillStyle=col;ctx.font='bold 10px Segoe UI, sans-serif';ctx.textAlign='center';ctx.fillText(txt,x,y+4);ctx.textAlign='left';
+}
+function step(){
+  S.t++;
+  const r=rate();
+  // Zutaten einströmen lassen (proportional zur Einstellung)
+  if(!S.night&&Math.random()<S.light/600)spawn('sun');
+  if(Math.random()<S.co2/900)spawn('co2');
+  if(Math.random()<S.water/900)spawn('water');
+  // Produktion
+  S.acc+=r*0.05;
+  while(S.acc>=1){S.acc--;S.sugar++;S.oxy++;spawn('o2');if(Math.random()<.5)spawn('sugar');
+    S.growth=Math.min(1,S.growth+0.006);}
+  // Welken bei wenig Wasser
+  if(S.water<10)S.growth=Math.max(0.1,S.growth-0.0004);
+  // Partikel bewegen
+  S.parts.forEach(p=>{
+    if(p.type==='o2'){p.x+=p.vx;p.y+=p.vy;p.life-=0.006;}
+    else if(p.type==='water'){
+      if(p.stage===0){p.y-=1.6;p.x+=(W/2-p.x)*0.1;if(p.y<GROUND-5)p.stage=1;}
+      else{p.x+=(p.tx-p.x)*0.04;p.y+=(p.ty-p.y)*0.04;if(Math.abs(p.ty-p.y)<4)p.life=0;}
+    }else{
+      const sp=p.type==='sun'?0.07:p.type==='sugar'?0.03:0.025;
+      p.x+=(p.tx-p.x)*sp;p.y+=(p.ty-p.y)*sp;
+      if(Math.hypot(p.tx-p.x,p.ty-p.y)<5)p.life=0;
+    }
+  });
+  S.parts=S.parts.filter(p=>p.life>0&&p.y>-40);
+  if(S.parts.length>220)S.parts.splice(0,S.parts.length-220);
+}
+function ui(){
+  const r=rate();
+  sl('rate').style.width=(r*100)+'%';
+  sl('sugar').textContent=S.sugar;sl('oxy').textContent=S.oxy;
+  const L=effLight(),vals={'Licht ☀️':L,'Wasser 💧':S.water,'CO₂ 💨':S.co2};
+  const min=Object.entries(vals).sort((a,b)=>a[1]-b[1])[0];
+  let msg;
+  if(S.night) msg='🌙 Nachts gibt es kein Licht – die Pflanze macht Pause und <b>stellt keinen Zucker her</b>. Sie zehrt von ihren Vorräten.';
+  else if(r>0.85) msg='🎉 Super! Die Pflanze hat von allem genug und arbeitet auf Hochtouren!';
+  else if(min[1]<5) msg=`⛔ Ohne <b>${min[0]}</b> geht gar nichts! Die Photosynthese steht still.`;
+  else msg=`🔎 Am wenigsten hat die Pflanze gerade von <b>${min[0]}</b>. Das bremst sie – erhöht diesen Regler!`;
+  if(S.water<15&&!S.night) msg+='<br>🥀 Achtung, die Pflanze welkt – sie braucht Wasser!';
+  sl('bottleneck').innerHTML=msg;
+}
+function loop(){step();drawScene();drawPlant();drawParts();
+  // Hinweis
+  ctx.font='bold 15px Segoe UI, sans-serif';ctx.fillStyle='rgba(0,0,0,.55)';
+  ctx.fillText('Größe: '+Math.round(S.growth*100)+' %',W-120,H-14);
+  if(S.t%10===0)ui();requestAnimationFrame(loop);}
+loop();
+
+/* ---------- 3. Blatt-Lupe ---------- */
+(function buildLeaf(){
+  const ns='http://www.w3.org/2000/svg';
+  const mk=(tag,a)=>{const e=document.createElementNS(ns,tag);for(const k in a)e.setAttribute(k,a[k]);return e;};
+  const et=document.getElementById('epiTop');
+  for(let x=20;x<500;x+=40)et.appendChild(mk('rect',{x,y:46,width:40,height:26,rx:6,fill:'#e9fac8',stroke:'#94d82d','stroke-width':2}));
+  const pal=document.getElementById('palis');
+  for(let x=22;x<496;x+=34){
+    pal.appendChild(mk('rect',{x,y:76,width:30,height:90,rx:12,fill:'#d3f9d8',stroke:'#37b24d','stroke-width':2}));
+    for(let k=0;k<5;k++)pal.appendChild(mk('ellipse',{cx:x+9+(k%2)*12,cy:88+k*16,rx:6,ry:4,fill:'#2b8a3e'}));
+  }
+  const sw=document.getElementById('schwamm');
+  const pts=[[50,200],[110,215],[170,195],[340,200],[400,215],[460,198],[70,270],[140,280],[370,270],[450,275],[200,290],[320,290]];
+  pts.forEach(([x,y])=>{sw.appendChild(mk('ellipse',{cx:x,cy:y,rx:28,ry:20,fill:'#ebfbee',stroke:'#51cf66','stroke-width':2}));
+    for(let k=0;k<3;k++)sw.appendChild(mk('ellipse',{cx:x-10+k*10,cy:y+(k%2?5:-4),rx:4,ry:3,fill:'#2f9e44'}));});
+  const eb=document.getElementById('epiBot');
+  for(let x=20;x<500;x+=40){if(x>340&&x<430)continue;
+    eb.appendChild(mk('rect',{x,y:318,width:40,height:24,rx:6,fill:'#e9fac8',stroke:'#94d82d','stroke-width':2}));}
+})();
+const partText={
+  chloro:["🟢 Chloroplasten – die Mini-Küchen","Diese winzigen grünen Kügelchen sind die <b>Chloroplasten</b>. Hier passiert die Photosynthese! Sie enthalten den grünen Farbstoff <b>Chlorophyll</b>, der das Sonnenlicht einfängt – wie eine kleine Solarzelle. Deshalb sind Blätter grün!"],
+  palisade:["🏭 Palisadengewebe","Diese langen Zellen stehen dicht nebeneinander wie Palisaden (ein Holzzaun). Sie liegen ganz oben, nah an der Sonne, und sind <b>vollgepackt mit Chloroplasten</b>. Hier wird der meiste Zucker hergestellt."],
+  schwamm:["🧽 Schwammgewebe","Locker angeordnete Zellen mit viel Luft dazwischen – wie ein Schwamm. Durch diese Lücken kann das <b>CO₂ zu den Zellen</b> gelangen und der <b>Sauerstoff hinaus</b>."],
+  ader:["🚰 Blattader (Leitbündel)","Die Adern sind die „Rohrleitungen“ der Pflanze. In den <span style='color:#1c7ed6'><b>blauen Röhren</b></span> kommt Wasser von den Wurzeln an. In den <span style='color:#e8590c'><b>orangen Röhren</b></span> wird der fertige Zucker zu anderen Teilen der Pflanze transportiert."],
+  spalt:["👄 Spaltöffnung","Auf der Blattunterseite gibt es winzige „Münder“, die sich öffnen und schließen können. Hier strömt <b>CO₂ hinein</b> und <b>Sauerstoff hinaus</b>. Auf einem einzigen Blatt gibt es oft hunderttausende davon!"],
+  haut:["🛡️ Obere Haut (Epidermis)","Eine durchsichtige Schutzschicht, damit das Licht hindurchscheinen kann. Darüber liegt eine dünne Wachsschicht, damit das Blatt nicht austrocknet."]
+};
+document.querySelectorAll('[data-p]').forEach(el=>el.addEventListener('click',()=>{
+  const [t,d]=partText[el.dataset.p];
+  document.getElementById('partInfo').innerHTML=`<h3>${t}</h3><p>${d}</p>`;
+}));
+
+/* ---------- 4. Experiment ---------- */
+const lab=document.getElementById('lab'),lx=lab.getContext('2d');
+const LW=lab.width,LH=lab.height;
+let dist=40,bubs=[],counting=false,countEnd=0,counted=0,lt=0,results=[];
+sl('sDist').oninput=e=>{dist=+e.target.value;sl('vDist').textContent=dist+' cm';};
+function bubbleRate(){ // Bläschen pro Sekunde, sinkt mit Abstand (Licht ~ 1/d²)
+  return Math.min(4,  (20/dist)*(20/dist)*3.2 );
+}
+function drawLab(){
+  lt++;
+  lx.fillStyle='#f8f9fa';lx.fillRect(0,0,LW,LH);
+  lx.fillStyle='#ced4da';lx.fillRect(0,LH-30,LW,30);
+  // Glas
+  const gx=380,gw=150,gy=70,gh=280;
+  lx.fillStyle='rgba(165,216,255,.45)';lx.fillRect(gx,gy+30,gw,gh-30);
+  lx.strokeStyle='#74c0fc';lx.lineWidth=4;lx.strokeRect(gx,gy,gw,gh);
+  // Pflanze (Wasserpest)
+  lx.strokeStyle='#2b8a3e';lx.lineWidth=4;lx.beginPath();lx.moveTo(gx+75,gy+gh-5);lx.lineTo(gx+75,gy+110);lx.stroke();
+  for(let y=gy+120;y<gy+gh-10;y+=16){
+    lx.fillStyle='#40c057';
+    lx.beginPath();lx.ellipse(gx+62,y,14,4,-0.4,0,7);lx.fill();
+    lx.beginPath();lx.ellipse(gx+88,y+6,14,4,0.4,0,7);lx.fill();}
+  // Lampe: x-Position nach Abstand
+  const lampX=gx-30-dist*3.2, lampY=170;
+  const intensity=Math.min(1,(20/dist)**2);
+  const grd=lx.createRadialGradient(lampX+30,lampY,5,lampX+30,lampY,260);
+  grd.addColorStop(0,`rgba(255,224,102,${0.65*intensity+0.1})`);grd.addColorStop(1,'rgba(255,224,102,0)');
+  lx.fillStyle=grd;lx.beginPath();lx.moveTo(lampX+30,lampY);lx.arc(lampX+30,lampY,260,-0.45,0.45);lx.fill();
+  lx.fillStyle='#495057';lx.fillRect(lampX-6,lampY-6,6,LH-30-lampY+6);
+  lx.fillRect(lampX-26,LH-36,46,8);
+  lx.fillStyle='#fab005';lx.beginPath();lx.moveTo(lampX,lampY-22);lx.lineTo(lampX+34,lampY-30);lx.lineTo(lampX+34,lampY+30);lx.lineTo(lampX,lampY+22);lx.fill();
+  lx.fillStyle='#fff3bf';lx.beginPath();lx.arc(lampX+34,lampY,10,0,7);lx.fill();
+  // Abstandspfeil
+  lx.strokeStyle='#868e96';lx.lineWidth=2;lx.setLineDash([5,4]);lx.beginPath();lx.moveTo(lampX+34,LH-50);lx.lineTo(gx,LH-50);lx.stroke();lx.setLineDash([]);
+  lx.fillStyle='#495057';lx.font='bold 14px Segoe UI, sans-serif';lx.fillText(dist+' cm',(lampX+34+gx)/2-18,LH-56);
+  // Bläschen
+  if(Math.random()<bubbleRate()/60){bubs.push({x:gx+75+(Math.random()*30-15),y:gy+130+Math.random()*120,r:3+Math.random()*3});if(counting)counted++;}
+  bubs.forEach(b=>{b.y-=1.3;b.x+=Math.sin((b.y+lt)/10)*0.4;});
+  bubs=bubs.filter(b=>b.y>gy+32);
+  lx.strokeStyle='#1c7ed6';lx.lineWidth=1.5;lx.fillStyle='rgba(255,255,255,.7)';
+  bubs.forEach(b=>{lx.beginPath();lx.arc(b.x,b.y,b.r,0,7);lx.fill();lx.stroke();});
+  lx.fillStyle='#1d2b22';lx.font='13px Segoe UI, sans-serif';lx.fillText('Wasserpest 🌿',gx+30,gy+gh+20);
+  lx.fillText('O₂-Bläschen ↑',gx+gw-30,gy+60);
+  // Zähler
+  if(counting){
+    const left=Math.max(0,(countEnd-performance.now())/1000);
+    lx.fillStyle='rgba(47,158,68,.9)';lx.fillRect(14,14,170,58);
+    lx.fillStyle='#fff';lx.font='bold 26px Segoe UI, sans-serif';lx.fillText('🫧 '+counted,26,48);
+    lx.font='13px Segoe UI, sans-serif';lx.fillText('noch '+left.toFixed(1)+' s',26,66);
+    if(left<=0)finishCount();
+  }
+  requestAnimationFrame(drawLab);
+}
+sl('btnCount').onclick=()=>{if(counting)return;counting=true;counted=0;countEnd=performance.now()+10000;
+  sl('countState').textContent='⏳ Zähle Bläschen bei '+dist+' cm …';sl('sDist').disabled=true;};
+function finishCount(){
+  counting=false;sl('sDist').disabled=false;
+  results.push([dist,counted]);results.sort((a,b)=>a[0]-b[0]);
+  sl('countState').textContent='✅ Fertig! '+counted+' Bläschen bei '+dist+' cm.';
+  sl('tbl').innerHTML=results.map(r=>`<tr><td>${r[0]} cm</td><td>${'🫧'.repeat(Math.min(r[1],20))} <b>${r[1]}</b></td></tr>`).join('');
+}
+sl('btnClear').onclick=()=>{results=[];sl('tbl').innerHTML='<tr><td colspan="2" style="color:#868e96">Noch keine Messung</td></tr>';};
+drawLab();
+
+/* ---------- 5. Quiz ---------- */
+const Q=[
+  ["Wo findet die Photosynthese in der Pflanze hauptsächlich statt?",["In den Wurzeln","In den Blättern","In den Blüten"],1,"Richtig sind die Blätter – genauer gesagt die Chloroplasten in den Blattzellen."],
+  ["Welches Gas nimmt die Pflanze aus der Luft auf?",["Sauerstoff","Stickstoff","Kohlenstoffdioxid"],2,"Die Pflanze nimmt Kohlenstoffdioxid (CO₂) über die Spaltöffnungen auf."],
+  ["Was gibt die Pflanze bei der Photosynthese an die Luft ab?",["Sauerstoff","Kohlenstoffdioxid","Wasserdampf und Zucker"],0,"Sauerstoff! Den brauchen Menschen und Tiere zum Atmen."],
+  ["Warum sind Blätter grün?",["Weil sie viel Wasser enthalten","Wegen des Farbstoffs Chlorophyll","Weil sie Zucker speichern"],1,"Chlorophyll fängt das Sonnenlicht ein und sieht für uns grün aus."],
+  ["Was passiert nachts mit der Photosynthese?",["Sie läuft doppelt so schnell","Sie macht Pause, weil Licht fehlt","Sie nutzt Mondlicht genauso gut"],1,"Ohne Licht keine Photosynthese – nachts macht die Pflanze Pause."],
+  ["Im Wasserpest-Experiment rückt die Lampe näher. Was passiert?",["Es steigen mehr Bläschen auf","Es steigen weniger Bläschen auf","Nichts ändert sich"],0,"Mehr Licht → mehr Photosynthese → mehr Sauerstoff-Bläschen!"],
+  ["Wofür braucht die Pflanze den Traubenzucker?",["Als Energie zum Wachsen","Um Wasser aufzunehmen","Damit sie gut riecht"],0,"Zucker ist die Nahrung der Pflanze – Energie für Wachstum, Blüten und Früchte."]
+];
+let answered=0,correct=0;
+function buildQuiz(){
+  answered=0;correct=0;sl('score').style.display='none';
+  sl('quizBox').innerHTML=Q.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p><div class="opts">${
+    q[1].map((o,j)=>`<button class="opt" data-q="${i}" data-a="${j}">${o}</button>`).join('')
+  }</div><div class="expl" id="ex${i}"></div></div>`).join('');
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.q,a=+b.dataset.a,q=Q[i];
+    const group=document.querySelectorAll(`.opt[data-q="${i}"]`);
+    if(group[0].disabled)return;
+    group.forEach(g=>g.disabled=true);
+    group[q[2]].classList.add('right');
+    const ok=a===q[2]; if(!ok)b.classList.add('wrong'); else correct++;
+    const ex=sl('ex'+i);ex.style.display='block';ex.innerHTML=(ok?'✅ <b>Super!</b> ':'❌ <b>Leider nicht.</b> ')+q[3];
+    answered++;
+    if(answered===Q.length){
+      const s=sl('score');s.style.display='block';
+      s.innerHTML=`Ihr habt <b>${correct} von ${Q.length}</b> richtig! `+(correct===Q.length?'🏆 Echte Photosynthese-Profis!':correct>=5?'🌟 Toll gemacht!':'🌱 Probiert es gleich nochmal!');
+      if(correct>=5)confetti();
+    }
+  });
+}
+function confetti(){const e=['🌿','🍃','🌸','☀️','🫧','🌻'];
+  for(let i=0;i<40;i++){const d=document.createElement('div');d.className='confetti';
+    d.textContent=e[i%e.length];d.style.left=Math.random()*100+'vw';
+    d.style.animationDuration=(2+Math.random()*2)+'s';d.style.animationDelay=Math.random()+'s';
+    document.body.appendChild(d);setTimeout(()=>d.remove(),5000);}}
+sl('btnQuizReset').onclick=buildQuiz;
+buildQuiz();
+</script>
+</body>
+</html>
